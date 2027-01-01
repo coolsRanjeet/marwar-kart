@@ -1,26 +1,25 @@
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
+import { categoryHref } from "@/lib/constants";
 
 export function Hero() {
   return (
-    <section className="relative overflow-hidden bg-gradient-to-br from-brand-700 via-brand-600 to-brand-500 text-white">
-      <div
-        className="pointer-events-none absolute -right-16 -top-16 h-72 w-72 rounded-full bg-gold-400/25 blur-2xl"
-        aria-hidden
-      />
-      <div className="mx-auto max-w-6xl px-4 py-12 sm:py-20">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold-400">New season picks</p>
-        <h1 className="mt-3 max-w-xl font-display text-4xl font-bold leading-tight sm:text-5xl">
-          Handpicked style from the heart of Marwar
+    <section className="mx-auto max-w-6xl px-4 pt-4">
+      <div className="relative overflow-hidden rounded-3xl bg-ink-900 px-6 py-9 text-white sm:px-12 sm:py-14">
+        <div className="pointer-events-none absolute -right-10 -top-16 h-64 w-64 rounded-full bg-brand-500/30 blur-3xl" aria-hidden />
+        <div className="pointer-events-none absolute -bottom-20 right-24 h-48 w-48 rounded-full bg-gold-400/20 blur-3xl" aria-hidden />
+        <p className="relative text-xs font-semibold uppercase tracking-[0.2em] text-brand-300">New season picks</p>
+        <h1 className="relative mt-2 max-w-lg text-3xl font-bold leading-tight tracking-tight sm:text-5xl">
+          Everyday style, honestly priced.
         </h1>
-        <p className="mt-4 max-w-md text-base text-white/85">
-          Footwear, ethnic wear, home essentials and accessories at honest prices. Pay on delivery, return within 7 days.
+        <p className="relative mt-3 max-w-md text-sm text-white/75 sm:text-base">
+          Footwear, ethnic wear, home essentials and accessories. Pay on delivery and return within 7 days.
         </p>
-        <div className="mt-7 flex flex-wrap gap-3">
-          <Link href="/products" className="btn bg-white text-brand-700 hover:bg-sand-100">
+        <div className="relative mt-6 flex flex-wrap gap-3">
+          <Link href="/products" className="btn bg-brand-500 text-ink-900 hover:bg-brand-400">
             Shop now <ArrowRight className="h-4 w-4" />
           </Link>
-          <Link href="/products?category=Ethnic%20Wear" className="btn border border-white/50 text-white hover:bg-white/10">
+          <Link href={categoryHref("Ethnic Wear")} className="btn border border-white/30 text-white hover:bg-white/10">
             Ethnic Wear
           </Link>
         </div>

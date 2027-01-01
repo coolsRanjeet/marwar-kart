@@ -1,15 +1,18 @@
-import { FREE_SHIPPING_THRESHOLD } from "@/lib/constants";
+"use client";
+
+import { useStoreSettings } from "@/lib/settings-context";
 import { formatINR } from "@/lib/format";
 
 export function FreeShippingBar({ subtotal }: { subtotal: number }) {
-  const remaining = Math.max(0, FREE_SHIPPING_THRESHOLD - subtotal);
-  const pct = Math.min(100, Math.round((subtotal / FREE_SHIPPING_THRESHOLD) * 100));
+  const { freeShippingThreshold: threshold } = useStoreSettings();
+  const remaining = Math.max(0, threshold - subtotal);
+  const pct = threshold === 0 ? 100 : Math.min(100, Math.round((subtotal / threshold) * 100));
 
   return (
     <div>
       <p className="text-sm">
         {remaining === 0 ? (
-          <span className="font-semibold text-green-700">You&apos;ve unlocked free delivery!</span>
+          <span className="font-semibold text-brand-700">You&apos;ve unlocked free delivery!</span>
         ) : (
           <>
             Add <span className="font-semibold">{formatINR(remaining)}</span> more for{" "}
@@ -25,10 +28,7 @@ export function FreeShippingBar({ subtotal }: { subtotal: number }) {
         aria-valuemax={100}
         aria-label="Progress to free delivery"
       >
-        <div
-          className={`h-full rounded-full transition-all ${remaining === 0 ? "bg-green-600" : "bg-brand-500"}`}
-          style={{ width: `${pct}%` }}
-        />
+        <div className="h-full rounded-full bg-brand-500 transition-all" style={{ width: `${pct}%` }} />
       </div>
     </div>
   );

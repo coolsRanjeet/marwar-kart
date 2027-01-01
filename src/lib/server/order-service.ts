@@ -1,27 +1,13 @@
 import "server-only";
 
-import { randomInt } from "node:crypto";
-import { getSeedAdminProducts } from "@/lib/db/seed";
-import { hasOrder, saveOrder } from "@/lib/server/order-store";
+import { DEFAULT_SETTINGS } from "@/lib/settings";
+import { getStore } from "@/lib/server/store";
 import { sendTelegramAlert } from "@/lib/server/telegram";
 import { computeShippingFee } from "@/lib/shipping";
 import type { OrderRequest } from "@/lib/validation";
 import type { AdminOrder, AdminOrderItem, PublicOrder } from "@/types";
 
 export class OrderError extends Error {}
-
-const EPOCH = Date.UTC(2025, 0, 1);
-
-/** e.g. MK-1F4Z8K3A: seconds since 2025-01-01 in base 36 plus 2 random chars. Unique without a database. */
-function generateOrderId(): string {
-  for (let attempt = 0; attempt < 5; attempt += 1) {
-    const seconds = Math.floor((Date.now() - EPOCH) / 1000).toString(36).toUpperCase();
-    const suffix = randomInt(0, 1296).toString(36).toUpperCase().padStart(2, "0");
-    const id = `MK-${seconds}${suffix}`;
-    if (!hasOrder(id)) return id;
-  }
-  throw new OrderError("Could not generate an order ID. Please try again.");
-}
 
 export function toPublicOrder(order: AdminOrder): PublicOrder {
   return {
@@ -45,13 +31,23 @@ export function toPublicOrder(order: AdminOrder): PublicOrder {
 }
 
 /**
- * Builds an order from product IDs only. Prices, availability and supplier data always
- * come from the server catalogue; nothing price-related is trusted from the browser.
+ * Builds an order from product IDs only. Prices, availability, shipping rules and supplier data
+ * always come from the server-side store; nothing price-related is trusted from the browser.
  */
 export async function placeOrder(
   request: OrderRequest,
 ): Promise<{ order: AdminOrder; notified: boolean }> {
-  const catalogue = new Map(getSeedAdminProducts().map((p) => [p.id, p]));
+  const store = getStore();
+  const [products, settings] = await Promise.all([
+    store.listProducts(),
+    store.getSettings().catch(() => ({ ...DEFAULT_SETTINGS })),
+  ]);
+
+  if (request.paymentMode === "COD" && !settings.codEnabled) {
+    throw new OrderError("Cash on Delivery is currently unavailable. Please pay with UPI.");
+  }
+
+  const catalogue = new Map(products.map((p) => [p.id, p]));
 
   const items: AdminOrderItem[] = request.items.map((line) => {
     const product = catalogue.get(line.productId);
@@ -62,6 +58,9 @@ export async function placeOrder(
     }
     if (product.colors.length > 0 && !product.colors.includes(line.color)) {
       throw new OrderError(`Please choose a valid color for "${product.title}".`);
+    }
+    if (product.soldOutOptions.includes(line.size) || product.soldOutOptions.includes(line.color)) {
+      throw new OrderError(`The selected option for "${product.title}" is sold out.`);
     }
     return {
       productId: product.id,
@@ -79,10 +78,9 @@ export async function placeOrder(
   });
 
   const subtotal = items.reduce((sum, i) => sum + i.unitPrice * i.quantity, 0);
-  const shippingFee = computeShippingFee(subtotal);
+  const shippingFee = computeShippingFee(subtotal, settings);
 
-  const order: AdminOrder = {
-    id: generateOrderId(),
+  const order = await store.insertOrder({
     createdAt: new Date().toISOString(),
     paymentMode: request.paymentMode,
     items,
@@ -92,9 +90,8 @@ export async function placeOrder(
     shipping: request.shipping,
     status: "New",
     netProfit: items.reduce((sum, i) => sum + i.profitPerUnit * i.quantity, 0),
-  };
+  });
 
-  saveOrder(order);
   const notified = await sendTelegramAlert(order);
   return { order, notified };
 }

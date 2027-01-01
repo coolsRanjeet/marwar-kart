@@ -1,5 +1,5 @@
 import type { AdminProductInput } from "@/lib/validation";
-import type { AdminOrder, AdminProduct, OrderStatus } from "@/types";
+import type { AdminOrder, AdminProduct, OrderStatus, StagedProduct } from "@/types";
 
 /**
  * Repository contracts used by the admin UI. Methods are async so a Supabase/Postgres
@@ -12,8 +12,15 @@ export interface ProductRepository {
   setInStock(id: string, inStock: boolean): Promise<AdminProduct>;
   duplicate(id: string): Promise<AdminProduct>;
   remove(id: string): Promise<void>;
-  /** Discards local edits and re-fetches the seed catalogue. */
-  reset(): Promise<AdminProduct[]>;
+  /** Publishes staged imports. Existing products (same Meesho id or URL) are updated, not duplicated. */
+  publish(drafts: StagedProduct[]): Promise<PublishResult>;
+  /** Loads sample products into an empty durable store. Not available for localStorage. */
+  seedSamples?(): Promise<number>;
+}
+
+export interface PublishResult {
+  created: number;
+  updated: number;
 }
 
 export interface OrderRepository {
@@ -23,7 +30,11 @@ export interface OrderRepository {
   updateStatus(id: string, status: OrderStatus): Promise<AdminOrder>;
 }
 
+/** "local" = this browser's localStorage; "supabase" = shared, durable, customer-facing. */
+export type StorageMode = "local" | "supabase";
+
 export interface AdminRepositories {
+  mode: StorageMode;
   products: ProductRepository;
   orders: OrderRepository;
 }

@@ -34,7 +34,7 @@ function UpiPayment({ order }: { order: PublicOrder }) {
 
   if (!SITE.upiId) {
     return (
-      <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+      <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
         UPI payment details are not configured yet. Please message us on WhatsApp and we&apos;ll share them.
       </p>
     );
@@ -45,7 +45,7 @@ function UpiPayment({ order }: { order: PublicOrder }) {
       <p className="text-sm font-semibold">Pay {formatINR(order.total)} to confirm your order</p>
       {qr ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={qr} alt={`UPI QR code to pay ${formatINR(order.total)}`} width={192} height={192} className="mx-auto mt-3 rounded-lg bg-white p-2" />
+        <img src={qr} alt={`UPI QR code to pay ${formatINR(order.total)}`} width={192} height={192} className="mx-auto mt-3 rounded-xl bg-white p-2" />
       ) : (
         <Loader2 className="mx-auto mt-6 h-6 w-6 animate-spin text-ink-400" aria-label="Generating QR code" />
       )}
@@ -91,7 +91,7 @@ export function OrderSuccess() {
   if (!order) {
     return (
       <div className="flex min-h-[40vh] flex-col items-center justify-center gap-3 text-center">
-        <p className="font-display text-xl font-bold">No recent order found</p>
+        <p className="text-xl font-bold">No recent order found</p>
         <Link href="/products" className="btn-primary">
           Continue shopping
         </Link>
@@ -107,12 +107,12 @@ export function OrderSuccess() {
   return (
     <div className="mx-auto max-w-xl space-y-5">
       <div className="text-center">
-        <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-green-100 text-green-700">
+        <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-brand-100 text-brand-700">
           <Check className="h-7 w-7" />
         </span>
-        <h1 className="mt-3 font-display text-3xl font-bold">Order placed!</h1>
+        <h1 className="mt-3 text-3xl font-bold tracking-tight">Order placed!</h1>
         <p className="mt-1 text-ink-500">Thank you, {order.shipping.fullName.split(" ")[0]}.</p>
-        <p className="mt-3 inline-block rounded-lg bg-white px-4 py-2 text-sm shadow-sm">
+        <p className="mt-3 inline-block rounded-xl bg-white px-4 py-2 text-sm shadow-sm">
           Order ID <span className="ml-1 font-mono text-base font-bold">{order.id}</span>
         </p>
       </div>

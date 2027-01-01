@@ -1,13 +1,16 @@
 import { NextResponse } from "next/server";
-import { isAdminAuthenticated } from "@/lib/server/admin-auth";
-import { listOrders } from "@/lib/server/order-store";
+import { requireAdmin, storeErrorResponse } from "@/lib/server/admin-guard";
+import { getStore } from "@/lib/server/store";
 
 export const dynamic = "force-dynamic";
 
-/** Recent orders buffered by this server instance, including private supplier data. */
+/** Recent orders including private supplier data. */
 export async function GET() {
-  if (!(await isAdminAuthenticated())) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const denied = await requireAdmin();
+  if (denied) return denied;
+  try {
+    return NextResponse.json({ orders: await getStore().listOrders() }, { headers: { "Cache-Control": "no-store" } });
+  } catch (error) {
+    return storeErrorResponse(error);
   }
-  return NextResponse.json({ orders: listOrders() }, { headers: { "Cache-Control": "no-store" } });
 }

@@ -45,7 +45,7 @@ export function PincodeChecker() {
         </button>
       </div>
       {result && (
-        <p className={`mt-2 text-sm ${result.ok ? "text-green-700" : "text-red-700"}`} role="status">
+        <p className={`mt-2 text-sm ${result.ok ? "text-brand-700" : "text-red-700"}`} role="status">
           {result.text}
         </p>
       )}

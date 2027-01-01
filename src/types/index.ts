@@ -5,6 +5,21 @@ export type OrderStatus = (typeof ORDER_STATUSES)[number];
 export type PaymentMode = (typeof PAYMENT_MODES)[number];
 export type MarginType = "fixed" | "percentage";
 
+export interface ProductSpec {
+  label: string;
+  value: string;
+}
+
+/** Store-wide rules editable from /admin/settings. */
+export interface StoreSettings {
+  /** Default markup applied to imported products. */
+  markupType: MarginType;
+  markupValue: number;
+  codEnabled: boolean;
+  freeShippingThreshold: number;
+  shippingFee: number;
+}
+
 /**
  * Customer-safe product. This is the ONLY product shape that may reach the browser
  * on the public storefront. It has no supplier URL, cost, margin or profit.
@@ -22,6 +37,12 @@ export interface PublicProduct {
   mrp: number;
   inStock: boolean;
   isTrending: boolean;
+  /** 0-5, shown only when present. */
+  rating: number | null;
+  highlights: string[];
+  specs: ProductSpec[];
+  /** Size or color names that are currently sold out. */
+  soldOutOptions: string[];
   /** ISO date, used for the "Newest" sort. */
   createdAt: string;
 }
@@ -30,6 +51,8 @@ export interface PublicProduct {
 export interface AdminProduct extends PublicProduct {
   /** Private Meesho product link. */
   sourceUrl: string;
+  /** Meesho's own product id, used to stop duplicate imports. */
+  meeshoProductId: string | null;
   /** Meesho cost per unit, INR. */
   meeshoCost: number;
   marginType: MarginType;
@@ -99,4 +122,30 @@ export interface CartItem {
   /** Display price only. The server re-prices every order. */
   unitPrice: number;
   mrp: number;
+}
+
+/** A product waiting in the import review queue. Admin-only. */
+export interface StagedProduct {
+  stagingId: string;
+  sourceUrl: string;
+  meeshoProductId: string | null;
+  title: string;
+  description: string;
+  highlights: string[];
+  specs: ProductSpec[];
+  category: Category;
+  images: string[];
+  sizes: string[];
+  colors: string[];
+  /** Supplier price in INR. */
+  meeshoCost: number;
+  marginType: MarginType;
+  marginValue: number;
+  /** Null = auto-generate. */
+  mrp: number | null;
+  rating: number | null;
+  inStock: boolean;
+  /** Set when this product is already in the catalogue; publishing updates it. */
+  duplicateOfId: string | null;
+  warnings: string[];
 }

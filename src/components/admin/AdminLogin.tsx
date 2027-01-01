@@ -39,7 +39,7 @@ export function AdminLogin({ onSuccess }: { onSuccess: () => void }) {
             <Lock className="h-5 w-5" />
           </span>
           <div>
-            <h1 className="font-display text-xl font-bold">Marwar Kart Admin</h1>
+            <h1 className="text-xl font-bold">Marwar Kart Admin</h1>
             <p className="text-xs text-ink-500">Enter your passcode to continue</p>
           </div>
         </div>

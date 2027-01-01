@@ -8,6 +8,21 @@ export const ORDER_STATUSES = [
   "RTO/Cancelled",
 ] as const;
 
+export const CATEGORY_SLUGS: Record<(typeof CATEGORIES)[number], string> = {
+  Footwear: "footwear",
+  "Ethnic Wear": "ethnic-wear",
+  "Home & Kitchen": "home-kitchen",
+  Accessories: "accessories",
+};
+
+export function categoryFromSlug(slug: string): (typeof CATEGORIES)[number] | undefined {
+  return CATEGORIES.find((c) => CATEGORY_SLUGS[c] === slug);
+}
+
+export function categoryHref(category: (typeof CATEGORIES)[number]): string {
+  return `/category/${CATEGORY_SLUGS[category]}`;
+}
+
 export const PAYMENT_MODES = ["COD", "UPI"] as const;
 
 export const FREE_SHIPPING_THRESHOLD = 499;

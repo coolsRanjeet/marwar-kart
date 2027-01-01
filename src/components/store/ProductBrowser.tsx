@@ -12,6 +12,8 @@ interface Props {
   products: PublicProduct[];
   initialCategory: Category | "All";
   initialQuery: string;
+  /** On category pages the product list is already filtered, so the category chips are hidden. */
+  hideCategories?: boolean;
 }
 
 function toNumber(value: string): number | null {
@@ -20,7 +22,7 @@ function toNumber(value: string): number | null {
   return Number.isFinite(n) && n >= 0 ? n : null;
 }
 
-export function ProductBrowser({ products, initialCategory, initialQuery }: Props) {
+export function ProductBrowser({ products, initialCategory, initialQuery, hideCategories = false }: Props) {
   const [category, setCategory] = useState<Category | "All">(initialCategory);
   const [query, setQuery] = useState(initialQuery);
   const [sort, setSort] = useState<SortKey>("featured");
@@ -85,6 +87,7 @@ export function ProductBrowser({ products, initialCategory, initialQuery }: Prop
         />
       </div>
 
+      {!hideCategories && (
       <div className="no-scrollbar -mx-4 mt-3 flex gap-2 overflow-x-auto px-4" role="group" aria-label="Filter by category">
         {(["All", ...CATEGORIES] as const).map((c) => (
           <button
@@ -98,6 +101,7 @@ export function ProductBrowser({ products, initialCategory, initialQuery }: Prop
           </button>
         ))}
       </div>
+      )}
 
       <div className="mt-3 flex items-center justify-between gap-3">
         <button
@@ -137,8 +141,12 @@ export function ProductBrowser({ products, initialCategory, initialQuery }: Prop
       </p>
 
       {results.length === 0 ? (
-        <div className="mt-8 flex flex-col items-center gap-3 text-center">
-          <p className="font-medium">No products match your filters.</p>
+        <div className="mt-10 flex flex-col items-center gap-3 text-center">
+          <span className="flex h-14 w-14 items-center justify-center rounded-full bg-sand-200 text-ink-500">
+            <Search className="h-7 w-7" />
+          </span>
+          <p className="font-semibold">{query.trim() ? `No results for “${query.trim()}”` : "No products match your filters"}</p>
+          <p className="max-w-xs text-sm text-ink-500">Try a different word, or clear the filters to see everything.</p>
           <button type="button" onClick={reset} className="btn-outline">
             <X className="h-4 w-4" /> Clear filters
           </button>

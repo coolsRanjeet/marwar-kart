@@ -17,6 +17,9 @@ interface SeedRow {
   trending?: boolean;
   inStock?: boolean;
   daysAgo: number;
+  rating: number;
+  material: string;
+  soldOut?: string[];
 }
 
 const SHOE_SIZES = ["6", "7", "8", "9", "10"];
@@ -26,6 +29,8 @@ const CLOTH_SIZES = ["S", "M", "L", "XL", "XXL"];
 const ROWS: SeedRow[] = [
   {
     slug: "jaipuri-embroidered-flat-sandals",
+    rating: 4.3,
+    material: "Faux leather, cotton thread embroidery",
     title: "Jaipuri Embroidered Flat Sandals",
     category: "Footwear",
     description:
@@ -41,6 +46,9 @@ const ROWS: SeedRow[] = [
   },
   {
     slug: "mens-casual-canvas-sneakers",
+    rating: 4.1,
+    material: "Canvas upper, rubber sole",
+    soldOut: ["10"],
     title: "Men's Casual Canvas Sneakers",
     category: "Footwear",
     description:
@@ -56,6 +64,8 @@ const ROWS: SeedRow[] = [
   },
   {
     slug: "women-block-heel-sandals",
+    rating: 4.0,
+    material: "Synthetic upper, TPR sole",
     title: "Women's Block Heel Sandals",
     category: "Footwear",
     description:
@@ -70,6 +80,8 @@ const ROWS: SeedRow[] = [
   },
   {
     slug: "mens-slip-on-loafers",
+    rating: 3.9,
+    material: "Synthetic leather",
     title: "Men's Slip-On Loafers",
     category: "Footwear",
     description:
@@ -85,6 +97,9 @@ const ROWS: SeedRow[] = [
   },
   {
     slug: "cotton-anarkali-kurti-set",
+    rating: 4.4,
+    material: "Cotton",
+    soldOut: ["XXL"],
     title: "Cotton Anarkali Kurti Set with Dupatta",
     category: "Ethnic Wear",
     description:
@@ -100,6 +115,8 @@ const ROWS: SeedRow[] = [
   },
   {
     slug: "bandhani-print-dupatta",
+    rating: 4.2,
+    material: "Chiffon",
     title: "Rajasthani Bandhani Print Dupatta",
     category: "Ethnic Wear",
     description:
@@ -115,6 +132,8 @@ const ROWS: SeedRow[] = [
   },
   {
     slug: "mens-cotton-kurta-pajama-set",
+    rating: 4.3,
+    material: "Cotton blend",
     title: "Men's Cotton Kurta Pajama Set",
     category: "Ethnic Wear",
     description:
@@ -129,6 +148,8 @@ const ROWS: SeedRow[] = [
   },
   {
     slug: "printed-palazzo-co-ord-set",
+    rating: 4.0,
+    material: "Rayon",
     title: "Printed Palazzo Co-ord Set",
     category: "Ethnic Wear",
     description:
@@ -143,6 +164,9 @@ const ROWS: SeedRow[] = [
   },
   {
     slug: "stainless-steel-lunch-box-set",
+    rating: 4.5,
+    material: "Stainless steel, BPA-free lid",
+    soldOut: ["Blue"],
     title: "Stainless Steel 3-Tier Lunch Box Set",
     category: "Home & Kitchen",
     description:
@@ -158,6 +182,8 @@ const ROWS: SeedRow[] = [
   },
   {
     slug: "double-bedsheet-with-2-pillow-covers",
+    rating: 4.2,
+    material: "144 TC cotton",
     title: "Cotton Double Bedsheet with 2 Pillow Covers",
     category: "Home & Kitchen",
     description:
@@ -172,6 +198,8 @@ const ROWS: SeedRow[] = [
   },
   {
     slug: "microfibre-cleaning-cloth-pack-of-6",
+    rating: 4.1,
+    material: "Microfibre",
     title: "Microfibre Cleaning Cloth, Pack of 6",
     category: "Home & Kitchen",
     description:
@@ -186,6 +214,8 @@ const ROWS: SeedRow[] = [
   },
   {
     slug: "borosilicate-glass-water-bottle-set",
+    rating: 4.4,
+    material: "Borosilicate glass",
     title: "Glass Water Bottle Set, 1L x 3",
     category: "Home & Kitchen",
     description:
@@ -200,6 +230,8 @@ const ROWS: SeedRow[] = [
   },
   {
     slug: "women-sling-bag-vegan-leather",
+    rating: 4.3,
+    material: "Vegan leather",
     title: "Women's Sling Bag, Vegan Leather",
     category: "Accessories",
     description:
@@ -215,6 +247,8 @@ const ROWS: SeedRow[] = [
   },
   {
     slug: "mens-analog-wrist-watch",
+    rating: 4.0,
+    material: "Alloy case, PU strap",
     title: "Men's Analog Wrist Watch",
     category: "Accessories",
     description:
@@ -229,6 +263,8 @@ const ROWS: SeedRow[] = [
   },
   {
     slug: "oxidised-silver-jhumka-earrings",
+    rating: 4.5,
+    material: "Oxidised alloy",
     title: "Oxidised Silver Jhumka Earrings",
     category: "Accessories",
     description:
@@ -244,6 +280,8 @@ const ROWS: SeedRow[] = [
   },
   {
     slug: "mens-bifold-wallet",
+    rating: 4.1,
+    material: "Faux leather",
     title: "Men's Bifold Wallet with Card Slots",
     category: "Accessories",
     description:
@@ -257,6 +295,13 @@ const ROWS: SeedRow[] = [
     daysAgo: 30,
   },
 ];
+
+const HIGHLIGHTS: Record<Category, string[]> = {
+  Footwear: ["Lightweight and comfortable for all-day wear", "Anti-skid sole", "Easy to clean"],
+  "Ethnic Wear": ["Soft, breathable fabric", "Colour-fast print", "Machine washable"],
+  "Home & Kitchen": ["Durable everyday build", "Easy to clean and maintain", "Quality checked before dispatch"],
+  Accessories: ["Lightweight and stylish", "Goes with casual and festive looks", "Quality checked before dispatch"],
+};
 
 function buildSeed(): AdminProduct[] {
   const now = Date.now();
@@ -276,6 +321,14 @@ function buildSeed(): AdminProduct[] {
         mrp: null,
         isTrending: row.trending ?? false,
         inStock: row.inStock ?? true,
+        rating: row.rating,
+        highlights: HIGHLIGHTS[row.category],
+        specs: [
+          { label: "Material", value: row.material },
+          { label: "Country of Origin", value: "India" },
+        ],
+        soldOutOptions: row.soldOut ?? [],
+        meeshoProductId: row.meeshoPid,
       },
       {
         id: `p-${String(index + 1).padStart(3, "0")}`,
@@ -291,5 +344,5 @@ let cache: AdminProduct[] | null = null;
 /** Seed catalogue. Server-only: contains private supplier data. Returns a fresh copy each call. */
 export function getSeedAdminProducts(): AdminProduct[] {
   cache ??= buildSeed();
-  return cache.map((p) => ({ ...p, images: [...p.images], sizes: [...p.sizes], colors: [...p.colors] }));
+  return cache.map((p) => structuredClone(p));
 }

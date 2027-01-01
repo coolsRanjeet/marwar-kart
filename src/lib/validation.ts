@@ -86,6 +86,46 @@ export const adminProductInputSchema = z.object({
   mrp: z.number().int().min(1).max(1_000_000).nullable().default(null),
   isTrending: z.boolean().default(false),
   inStock: z.boolean().default(true),
+  rating: z.number().min(0).max(5).nullable().default(null),
+  highlights: z.array(z.string().trim().min(1).max(200)).max(12).default([]),
+  specs: z
+    .array(z.object({ label: z.string().trim().min(1).max(40), value: z.string().trim().min(1).max(200) }))
+    .max(20)
+    .default([]),
+  soldOutOptions: z.array(z.string().trim().min(1).max(40)).max(40).default([]),
+  meeshoProductId: z
+    .string()
+    .trim()
+    .regex(/^[A-Za-z0-9_-]{2,40}$/, "Invalid Meesho product id")
+    .nullable()
+    .default(null),
 });
 
 export type AdminProductInput = z.infer<typeof adminProductInputSchema>;
+
+/** A staged (imported, not yet published) product, as posted to the publish endpoint. */
+export const stagedProductSchema = z.object({
+  stagingId: z.string().min(1).max(64),
+  sourceUrl: httpUrl("Source URL"),
+  meeshoProductId: adminProductInputSchema.shape.meeshoProductId,
+  title: trimmed(3, 120, "Title"),
+  description: z.string().trim().max(2000).default(""),
+  highlights: adminProductInputSchema.shape.highlights,
+  specs: adminProductInputSchema.shape.specs,
+  category: adminProductInputSchema.shape.category,
+  images: z.array(z.string().trim().min(1)).max(8),
+  sizes: z.array(z.string().trim().min(1).max(20)).max(20),
+  colors: z.array(z.string().trim().min(1).max(30)).max(20),
+  meeshoCost: adminProductInputSchema.shape.meeshoCost,
+  marginType: adminProductInputSchema.shape.marginType,
+  marginValue: adminProductInputSchema.shape.marginValue,
+  mrp: adminProductInputSchema.shape.mrp,
+  rating: adminProductInputSchema.shape.rating,
+  inStock: z.boolean(),
+  duplicateOfId: z.string().nullable(),
+  warnings: z.array(z.string()).default([]),
+});
+
+export const publishRequestSchema = z.object({
+  drafts: z.array(stagedProductSchema).min(1).max(100),
+});

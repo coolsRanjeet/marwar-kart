@@ -6,6 +6,7 @@ import { SafeImage } from "@/components/SafeImage";
 import { CATEGORIES } from "@/lib/constants";
 import { productToInput } from "@/lib/db/product-builder";
 import { formatINR } from "@/lib/format";
+import { specsToText, textToLines, textToSpecs } from "@/lib/import/description";
 import { calculatePricing } from "@/lib/pricing";
 import { adminProductInputSchema, type AdminProductInput } from "@/lib/validation";
 import type { AdminProduct, Category, MarginType } from "@/types";
@@ -31,6 +32,10 @@ interface FormState {
   mrp: string;
   isTrending: boolean;
   inStock: boolean;
+  rating: string;
+  highlights: string;
+  specs: string;
+  soldOut: string;
 }
 
 const BLANK: FormState = {
@@ -47,6 +52,10 @@ const BLANK: FormState = {
   mrp: "",
   isTrending: false,
   inStock: true,
+  rating: "",
+  highlights: "",
+  specs: "",
+  soldOut: "",
 };
 
 const splitList = (value: string) =>
@@ -76,6 +85,10 @@ function fromProduct(p: AdminProduct): FormState {
     mrp: input.mrp === null ? "" : String(input.mrp),
     isTrending: input.isTrending,
     inStock: input.inStock,
+    rating: input.rating === null ? "" : String(input.rating),
+    highlights: input.highlights.join("\n"),
+    specs: specsToText(input.specs),
+    soldOut: input.soldOutOptions.join(", "),
   };
 }
 
@@ -130,6 +143,11 @@ export function ProductModal({ product, onClose, onSave }: Props) {
       mrp: form.mrp.trim() === "" ? null : toNum(form.mrp),
       isTrending: form.isTrending,
       inStock: form.inStock,
+      rating: form.rating.trim() === "" ? null : toNum(form.rating),
+      highlights: textToLines(form.highlights),
+      specs: textToSpecs(form.specs),
+      soldOutOptions: splitList(form.soldOut),
+      meeshoProductId: product?.meeshoProductId ?? null,
     };
 
     const parsed = adminProductInputSchema.safeParse(candidate);
@@ -168,7 +186,7 @@ export function ProductModal({ product, onClose, onSave }: Props) {
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label={product ? "Edit product" : "Add product"}>
       <form onSubmit={submit} noValidate className="flex max-h-[95vh] w-full max-w-3xl flex-col rounded-t-2xl bg-white sm:rounded-2xl">
         <div className="flex items-center justify-between border-b border-ink-900/10 px-5 py-3">
-          <h2 className="font-display text-lg font-bold">{product ? "Edit product" : "Quick add product"}</h2>
+          <h2 className="text-lg font-bold">{product ? "Edit product" : "Quick add product"}</h2>
           <button type="button" onClick={onClose} className="flex h-9 w-9 items-center justify-center rounded-full hover:bg-sand-100" aria-label="Close">
             <X className="h-5 w-5" />
           </button>
@@ -220,6 +238,28 @@ export function ProductModal({ product, onClose, onSave }: Props) {
               <label htmlFor="pm-colors" className="label">Colors <span className="font-normal text-ink-400">(comma separated)</span></label>
               <input id="pm-colors" value={form.colors} onChange={(e) => set("colors", e.target.value)} placeholder="Red, Blue" className="field" />
               {err("colors")}
+            </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor="pm-highlights" className="label">Highlights <span className="font-normal text-ink-400">(one per line)</span></label>
+              <textarea id="pm-highlights" rows={4} value={form.highlights} onChange={(e) => set("highlights", e.target.value)} className="field" />
+              {err("highlights")}
+            </div>
+            <div>
+              <label htmlFor="pm-specs" className="label">Specifications <span className="font-normal text-ink-400">(Label: value, one per line)</span></label>
+              <textarea id="pm-specs" rows={4} value={form.specs} onChange={(e) => set("specs", e.target.value)} placeholder="Material: Cotton" className="field" />
+              {err("specs")}
+            </div>
+            <div>
+              <label htmlFor="pm-soldout" className="label">Sold-out sizes/colors <span className="font-normal text-ink-400">(comma separated)</span></label>
+              <input id="pm-soldout" value={form.soldOut} onChange={(e) => set("soldOut", e.target.value)} placeholder="XXL, Blue" className="field" />
+            </div>
+            <div>
+              <label htmlFor="pm-rating" className="label">Rating <span className="font-normal text-ink-400">(0-5, optional)</span></label>
+              <input id="pm-rating" type="number" step="0.1" min={0} max={5} value={form.rating} onChange={(e) => set("rating", e.target.value)} className={`field ${errors.rating ? "field-error" : ""}`} />
+              {err("rating")}
             </div>
           </div>
 
