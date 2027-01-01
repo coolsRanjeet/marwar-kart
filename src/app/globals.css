@@ -17,10 +17,10 @@
 
 @layer components {
   .btn {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-primary {
-    @apply btn bg-brand-600 text-white shadow-sm hover:bg-brand-700;
+    @apply btn bg-brand-600 text-white shadow-sm hover:bg-brand-700 focus-visible:outline-brand-700;
   }
   .btn-dark {
     @apply btn bg-ink-900 text-white hover:bg-ink-700;
@@ -35,7 +35,7 @@
     @apply min-h-9 px-3 py-1.5 text-xs;
   }
   .field {
-    @apply w-full rounded-lg border border-ink-900/20 bg-white px-3.5 py-2.5 text-base text-ink-900 placeholder:text-ink-400 focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/20 md:text-sm;
+    @apply w-full rounded-xl border border-ink-900/15 bg-white px-3.5 py-2.5 text-base text-ink-900 placeholder:text-ink-400 focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/20 md:text-sm;
   }
   .field-error {
     @apply border-red-600 focus:border-red-600 focus:ring-red-600/20;
@@ -50,8 +50,12 @@
     @apply border-brand-600 bg-brand-600 text-white hover:border-brand-600;
   }
   .card {
-    @apply rounded-xl border border-ink-900/10 bg-white;
+    @apply rounded-2xl border border-ink-900/10 bg-white;
   }
+}
+
+.skeleton {
+  @apply animate-pulse rounded-xl bg-sand-200;
 }
 
 .no-scrollbar {

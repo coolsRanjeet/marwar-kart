@@ -1,8 +1,9 @@
 import { buildAdminProduct, newId, productToInput, uniqueSlug } from "@/lib/db/product-builder";
-import { hasKey, readJSON, removeKey, writeJSON } from "@/lib/db/local-storage";
-import type { AdminRepositories, OrderRepository, ProductRepository } from "@/lib/db/types";
+import { hasKey, readJSON, writeJSON } from "@/lib/db/local-storage";
+import { applyImport } from "@/lib/import/staging";
+import type { AdminRepositories, OrderRepository, ProductRepository, PublishResult } from "@/lib/db/types";
 import { adminProductInputSchema, type AdminProductInput } from "@/lib/validation";
-import type { AdminOrder, AdminProduct, OrderStatus } from "@/types";
+import type { AdminOrder, AdminProduct, OrderStatus, StagedProduct } from "@/types";
 
 const PRODUCTS_KEY = "mk:admin:products:v1";
 const ORDERS_KEY = "mk:admin:orders:v1";
@@ -82,6 +83,7 @@ class LocalProductRepository implements ProductRepository {
       title: `${existing.title} (Copy)`,
       inStock: false,
       isTrending: false,
+      meeshoProductId: null,
     });
   }
 
@@ -90,9 +92,14 @@ class LocalProductRepository implements ProductRepository {
     this.save(items.filter((p) => p.id !== id));
   }
 
-  async reset(): Promise<AdminProduct[]> {
-    removeKey(PRODUCTS_KEY);
-    return this.list();
+  async publish(drafts: StagedProduct[]): Promise<PublishResult> {
+    const items = await this.list();
+    const outcome = applyImport(items, drafts);
+    const changed = new Map(outcome.toUpsert.map((p) => [p.id, p]));
+    const merged = items.map((p) => changed.get(p.id) ?? p);
+    const known = new Set(items.map((p) => p.id));
+    this.save([...outcome.toUpsert.filter((p) => !known.has(p.id)), ...merged]);
+    return { created: outcome.created, updated: outcome.updated };
   }
 }
 
@@ -132,6 +139,7 @@ export function createLocalAdminRepositories(
   loadSeedProducts: () => Promise<AdminProduct[]>,
 ): AdminRepositories {
   return {
+    mode: "local",
     products: new LocalProductRepository(loadSeedProducts),
     orders: new LocalOrderRepository(),
   };

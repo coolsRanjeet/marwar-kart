@@ -1,21 +1,28 @@
 "use client";
 
-import { Home, MessageCircle, ShoppingBag, Store } from "lucide-react";
+import { Heart, Home, ShoppingBag, Store } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCart } from "@/lib/cart-context";
-import { buildWhatsAppUrl } from "@/lib/whatsapp";
-import { SITE } from "@/lib/config";
+import { useWishlist } from "@/lib/wishlist-context";
 
 export function BottomNav() {
   const pathname = usePathname();
   const { itemCount, hydrated, openCart } = useCart();
+  const wishlist = useWishlist();
 
   if (pathname.startsWith("/checkout")) return null;
 
   const item = "flex flex-1 flex-col items-center justify-center gap-0.5 py-2 text-[11px] font-medium";
   const active = (href: string) =>
-    (href === "/" ? pathname === "/" : pathname.startsWith(href)) ? "text-brand-600" : "text-ink-500";
+    (href === "/" ? pathname === "/" : pathname.startsWith(href)) ? "text-brand-700" : "text-ink-500";
+
+  const badge = (n: number) =>
+    n > 0 ? (
+      <span className="absolute -right-2.5 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand-600 px-1 text-[10px] font-bold text-white">
+        {n}
+      </span>
+    ) : null;
 
   return (
     <nav
@@ -30,23 +37,17 @@ export function BottomNav() {
         <Store className="h-5 w-5" />
         Shop
       </Link>
-      <a
-        href={buildWhatsAppUrl(`Hi ${SITE.name}! I need help with an order.`)}
-        target="_blank"
-        rel="noopener noreferrer"
-        className={`${item} text-ink-500`}
-      >
-        <MessageCircle className="h-5 w-5" />
-        Chat
-      </a>
-      <button type="button" onClick={openCart} className={`${item} relative text-ink-500`}>
+      <Link href="/wishlist" className={`${item} ${active("/wishlist")}`}>
+        <span className="relative">
+          <Heart className="h-5 w-5" />
+          {wishlist.hydrated && badge(wishlist.ids.length)}
+        </span>
+        Saved
+      </Link>
+      <button type="button" onClick={openCart} className={`${item} text-ink-500`}>
         <span className="relative">
           <ShoppingBag className="h-5 w-5" />
-          {hydrated && itemCount > 0 && (
-            <span className="absolute -right-2.5 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand-600 px-1 text-[10px] font-bold text-white">
-              {itemCount}
-            </span>
-          )}
+          {hydrated && badge(itemCount)}
         </span>
         Cart
       </button>

@@ -38,9 +38,14 @@ create table if not exists public.products (
   images          text[] not null default '{}',
   sizes           text[] not null default '{}',
   colors          text[] not null default '{}',
+  highlights      text[] not null default '{}',
+  specs           jsonb not null default '[]'::jsonb,     -- [{"label": "...", "value": "..."}]
+  rating          numeric(2, 1) check (rating between 0 and 5),
+  sold_out_options text[] not null default '{}',          -- sizes/colors currently sold out
 
   -- private supplier data
   source_url      text not null,
+  meesho_product_id text,
   meesho_cost     integer not null check (meesho_cost > 0),
   margin_type     margin_type not null default 'fixed',
   margin_value    numeric(10, 2) not null default 0 check (margin_value >= 0),
@@ -56,6 +61,11 @@ create table if not exists public.products (
   created_at      timestamptz not null default now(),
   updated_at      timestamptz not null default now()
 );
+
+-- Duplicate protection for the importer: one row per Meesho product id.
+-- (Source URLs are matched in application code, so an admin can still duplicate a product.)
+create unique index if not exists products_meesho_id_key on public.products (meesho_product_id) where meesho_product_id is not null;
+create index if not exists products_source_url_idx on public.products (lower(source_url));
 
 create index if not exists products_category_idx on public.products (category);
 create index if not exists products_trending_idx on public.products (is_trending) where is_trending;
@@ -115,17 +125,32 @@ create table if not exists public.order_items (
 
 create index if not exists order_items_order_idx on public.order_items (order_id);
 
+-- ---------------------------------------------------------------- store settings (single row)
+create table if not exists public.store_settings (
+  id                      integer primary key check (id = 1),
+  markup_type             margin_type not null default 'percentage',
+  markup_value            numeric(10, 2) not null default 30 check (markup_value >= 0),
+  cod_enabled             boolean not null default true,
+  free_shipping_threshold integer not null default 499 check (free_shipping_threshold >= 0),
+  shipping_fee            integer not null default 49 check (shipping_fee >= 0),
+  updated_at              timestamptz not null default now()
+);
+
+insert into public.store_settings (id) values (1) on conflict (id) do nothing;
+
 -- ---------------------------------------------------------------- row level security
+alter table public.store_settings enable row level security;
 alter table public.products    enable row level security;
 alter table public.orders      enable row level security;
 alter table public.order_items enable row level security;
 
-revoke all on public.products, public.orders, public.order_items from anon, authenticated;
+revoke all on public.products, public.orders, public.order_items, public.store_settings from anon, authenticated;
 -- (No policies are created on purpose: only the service role can touch these tables.)
 
 -- ---------------------------------------------------------------- public catalogue view (PublicProduct)
 -- A view runs with its owner's rights, so anon can read these columns without any access to the table itself.
-create or replace view public.public_products as
+drop view if exists public.public_products;
+create view public.public_products as
   select
     id,
     slug,
@@ -135,11 +160,23 @@ create or replace view public.public_products as
     images,
     sizes,
     colors,
-    selling_price as "sellingPrice",
+    highlights,
+    specs,
+    rating,
+    sold_out_options as "soldOutOptions",
+    selling_price    as "sellingPrice",
     mrp,
-    in_stock      as "inStock",
-    is_trending   as "isTrending",
-    created_at    as "createdAt"
+    in_stock         as "inStock",
+    is_trending      as "isTrending",
+    created_at       as "createdAt"
   from public.products;
 
 grant select on public.public_products to anon, authenticated;
+
+-- ---------------------------------------------------------------- upgrading an existing database
+-- If you ran the first version of this file, run these once, then re-run the view and settings sections above.
+alter table public.products add column if not exists highlights text[] not null default '{}';
+alter table public.products add column if not exists specs jsonb not null default '[]'::jsonb;
+alter table public.products add column if not exists rating numeric(2, 1) check (rating between 0 and 5);
+alter table public.products add column if not exists sold_out_options text[] not null default '{}';
+alter table public.products add column if not exists meesho_product_id text;

@@ -65,6 +65,11 @@ export function buildAdminProduct(input: AdminProductInput, identity: Identity):
     mrpIsManual: pricing.mrpIsManual,
     inStock: input.inStock,
     isTrending: input.isTrending,
+    rating: input.rating,
+    highlights: input.highlights,
+    specs: input.specs,
+    soldOutOptions: input.soldOutOptions,
+    meeshoProductId: input.meeshoProductId,
   };
 }
 
@@ -83,5 +88,10 @@ export function productToInput(p: AdminProduct): AdminProductInput {
     mrp: p.mrpIsManual ? p.mrp : null,
     isTrending: p.isTrending,
     inStock: p.inStock,
+    rating: p.rating,
+    highlights: [...p.highlights],
+    specs: p.specs.map((x) => ({ ...x })),
+    soldOutOptions: [...p.soldOutOptions],
+    meeshoProductId: p.meeshoProductId,
   };
 }

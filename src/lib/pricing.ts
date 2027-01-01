@@ -6,6 +6,8 @@ export interface PricingInput {
   marginValue: number;
   /** Manually entered MRP. Ignored unless it is higher than the selling price. */
   mrp?: number | null;
+  /** Also round fixed-margin prices up to a price ending in 9. Used by the importer. */
+  charm?: boolean;
 }
 
 export interface PricingResult {
@@ -28,9 +30,9 @@ export function roundToCharmPrice(price: number): number {
   return nextNine - price <= 5 ? nextNine : price;
 }
 
-/** A slightly higher "MRP" for strikethrough display, ending in 9. */
-export function autoMrp(sellingPrice: number): number {
-  const mrp = Math.ceil((sellingPrice * 1.35) / 10) * 10 - 1;
+/** A higher "MRP" for strikethrough display, ending in 9. `factor` is typically 1.25-1.35. */
+export function autoMrp(sellingPrice: number, factor = 1.35): number {
+  const mrp = Math.ceil((sellingPrice * factor) / 10) * 10 - 1;
   return mrp > sellingPrice ? mrp : sellingPrice + 10;
 }
 
@@ -42,9 +44,12 @@ export function calculatePricing(input: PricingInput): PricingResult {
   const cost = safe(input.meeshoCost);
   const margin = safe(input.marginValue);
 
+  const fixedPrice = Math.round(cost + margin);
   const sellingPrice =
     input.marginType === "fixed"
-      ? Math.round(cost + margin)
+      ? input.charm
+        ? roundToCharmPrice(fixedPrice)
+        : fixedPrice
       : roundToCharmPrice(Math.round(cost * (1 + margin / 100)));
 
   const manual = input.mrp != null && Number.isFinite(input.mrp) && input.mrp > sellingPrice;

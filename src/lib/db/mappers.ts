@@ -18,6 +18,10 @@ export function toPublicProduct(p: AdminProduct): PublicProduct {
     mrp: p.mrp,
     inStock: p.inStock,
     isTrending: p.isTrending,
+    rating: p.rating,
+    highlights: [...p.highlights],
+    specs: p.specs.map((x) => ({ label: x.label, value: x.value })),
+    soldOutOptions: [...p.soldOutOptions],
     createdAt: p.createdAt,
   };
 }

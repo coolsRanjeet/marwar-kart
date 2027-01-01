@@ -9,6 +9,7 @@ import { QuantityStepper } from "@/components/store/QuantityStepper";
 import { useCart } from "@/lib/cart-context";
 import { formatINR } from "@/lib/format";
 import { computeShippingFee } from "@/lib/shipping";
+import { useStoreSettings } from "@/lib/settings-context";
 
 export function CartDrawer() {
   const { items, hydrated, subtotal, isOpen, closeCart, setQuantity, removeItem } = useCart();
@@ -27,7 +28,9 @@ export function CartDrawer() {
     };
   }, [isOpen, closeCart]);
 
-  const shipping = computeShippingFee(subtotal);
+  const settings = useStoreSettings();
+  const shipping = computeShippingFee(subtotal, settings);
+  const savings = items.reduce((sum, i) => sum + Math.max(0, i.mrp - i.unitPrice) * i.quantity, 0);
 
   return (
     <div className={`fixed inset-0 z-50 ${isOpen ? "" : "pointer-events-none"}`} aria-hidden={!isOpen}>
@@ -45,7 +48,7 @@ export function CartDrawer() {
         }`}
       >
         <div className="flex items-center justify-between border-b border-ink-900/10 px-4 py-3">
-          <h2 className="font-display text-lg font-bold">Your Cart</h2>
+          <h2 className="text-lg font-bold">Your Cart</h2>
           <button type="button" onClick={closeCart} className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-sand-200" aria-label="Close cart">
             <X className="h-5 w-5" />
           </button>
@@ -53,8 +56,11 @@ export function CartDrawer() {
 
         {!hydrated || items.length === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center">
-            <ShoppingBag className="h-10 w-10 text-ink-400" />
-            <p className="font-medium">Your cart is empty</p>
+            <span className="flex h-16 w-16 items-center justify-center rounded-full bg-sand-200 text-ink-500">
+              <ShoppingBag className="h-8 w-8" />
+            </span>
+            <p className="font-semibold">Your cart is empty</p>
+            <p className="max-w-xs text-sm text-ink-500">Add something you like and it will wait for you here.</p>
             <Link href="/products" onClick={closeCart} className="btn-primary">
               Start shopping
             </Link>
@@ -68,7 +74,7 @@ export function CartDrawer() {
               {items.map((item) => (
                 <li key={item.key} className="flex gap-3 py-4">
                   <Link href={`/products/${item.slug}`} onClick={closeCart} className="shrink-0">
-                    <SafeImage src={item.image} alt={item.title} className="h-20 w-20 rounded-lg object-cover" />
+                    <SafeImage src={item.image} alt={item.title} className="h-20 w-20 rounded-xl object-cover" />
                   </Link>
                   <div className="min-w-0 flex-1">
                     <Link href={`/products/${item.slug}`} onClick={closeCart} className="line-clamp-2 text-sm font-medium">
@@ -89,6 +95,9 @@ export function CartDrawer() {
               ))}
             </ul>
             <div className="space-y-2 border-t border-ink-900/10 bg-white px-4 py-4">
+              {savings > 0 && (
+                <p className="rounded-xl bg-brand-50 px-3 py-2 text-center text-sm font-semibold text-brand-800">You save {formatINR(savings)}!</p>
+              )}
               <div className="flex justify-between text-sm">
                 <span className="text-ink-500">Subtotal</span>
                 <span>{formatINR(subtotal)}</span>
@@ -102,7 +111,7 @@ export function CartDrawer() {
                 <span>{formatINR(subtotal + shipping)}</span>
               </div>
               <Link href="/checkout" onClick={closeCart} className="btn-primary w-full">
-                Checkout
+                Checkout · {formatINR(subtotal + shipping)}
               </Link>
             </div>
           </>

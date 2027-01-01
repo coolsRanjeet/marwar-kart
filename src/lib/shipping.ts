@@ -1,7 +1,9 @@
-import { FREE_SHIPPING_THRESHOLD, SHIPPING_FEE } from "@/lib/constants";
+import type { StoreSettings } from "@/types";
 
-export function computeShippingFee(subtotal: number): number {
-  return subtotal === 0 || subtotal >= FREE_SHIPPING_THRESHOLD ? 0 : SHIPPING_FEE;
+export type ShippingRules = Pick<StoreSettings, "freeShippingThreshold" | "shippingFee">;
+
+export function computeShippingFee(subtotal: number, rules: ShippingRules): number {
+  return subtotal === 0 || subtotal >= rules.freeShippingThreshold ? 0 : rules.shippingFee;
 }
 
 export interface DeliveryEstimate {

@@ -44,7 +44,7 @@ export function OrdersTable({ orders, refreshing, onRefresh, onStatusChange }: P
   return (
     <section aria-label="Order tracker">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-display text-xl font-bold">Orders ({visible.length})</h2>
+        <h2 className="text-xl font-bold">Orders ({visible.length})</h2>
         <button type="button" onClick={onRefresh} disabled={refreshing} className="btn-outline btn-sm">
           <RefreshCw className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} /> Refresh
         </button>

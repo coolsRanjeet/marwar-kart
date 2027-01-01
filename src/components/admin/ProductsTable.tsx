@@ -15,6 +15,8 @@ interface Props {
   onQuickPricing: (p: AdminProduct, marginType: MarginType, marginValue: number) => Promise<void>;
   onDuplicate: (p: AdminProduct) => void;
   onDelete: (p: AdminProduct) => void;
+  /** Offered in the empty state when a durable store is connected. */
+  onSeed?: () => void;
 }
 
 function QuickPricing({
@@ -76,13 +78,13 @@ function QuickPricing({
   );
 }
 
-export function ProductsTable({ products, onAdd, onEdit, onToggleStock, onQuickPricing, onDuplicate, onDelete }: Props) {
+export function ProductsTable({ products, onAdd, onEdit, onToggleStock, onQuickPricing, onDuplicate, onDelete, onSeed }: Props) {
   const [editingId, setEditingId] = useState<string | null>(null);
 
   return (
     <section aria-label="Product manager">
       <div className="mb-3 flex items-center justify-between">
-        <h2 className="font-display text-xl font-bold">Products ({products.length})</h2>
+        <h2 className="text-xl font-bold">Products ({products.length})</h2>
         <button type="button" onClick={onAdd} className="btn-primary">
           <Plus className="h-4 w-4" /> Add product
         </button>
@@ -164,7 +166,14 @@ export function ProductsTable({ products, onAdd, onEdit, onToggleStock, onQuickP
             ))}
             {products.length === 0 && (
               <tr>
-                <td colSpan={6} className="px-3 py-10 text-center text-ink-500">No products yet. Add your first one.</td>
+                <td colSpan={6} className="px-3 py-10 text-center text-ink-500">
+                  <p>No products yet. Add one, import from Meesho, or start with samples.</p>
+                  {onSeed && (
+                    <button type="button" onClick={onSeed} className="btn-outline btn-sm mt-3">
+                      Load sample products
+                    </button>
+                  )}
+                </td>
               </tr>
             )}
           </tbody>

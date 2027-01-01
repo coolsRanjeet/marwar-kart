@@ -1,5 +1,5 @@
-import { AdminApp } from "@/components/admin/AdminApp";
+import { OrdersPanel } from "@/components/admin/OrdersPanel";
 
-export default function AdminPage() {
-  return <AdminApp />;
+export default function AdminOrdersPage() {
+  return <OrdersPanel />;
 }

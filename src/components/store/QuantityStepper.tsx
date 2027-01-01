@@ -13,7 +13,7 @@ interface Props {
 export function QuantityStepper({ value, onChange, label = "Quantity", size = "md" }: Props) {
   const dim = size === "sm" ? "h-8 w-8" : "h-11 w-11";
   return (
-    <div className="inline-flex items-center rounded-lg border border-ink-900/20 bg-white" role="group" aria-label={label}>
+    <div className="inline-flex items-center rounded-xl border border-ink-900/20 bg-white" role="group" aria-label={label}>
       <button
         type="button"
         className={`${dim} flex items-center justify-center rounded-l-lg hover:bg-sand-100 disabled:opacity-40`}

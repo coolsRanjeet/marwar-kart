@@ -11,24 +11,76 @@ cp .env.example .env.local   # then fill in values
 npm run dev                  # http://localhost:3000
 ```
 
-Other scripts: `npm run build`, `npm run lint`, `npm run typecheck`, `npm run seed:images` (regenerates the placeholder product art in `public/products`).
+Checks to run before deploying:
 
-### Environment variables
+```bash
+npm run typecheck && npm run lint && npm run build
+```
 
-| Variable | Purpose |
-| --- | --- |
-| `ADMIN_PASSCODE` | Passcode for `/admin`. Required in production. |
-| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | Order alerts. Optional; without them alerts are printed to the server console. |
-| `NEXT_PUBLIC_WHATSAPP_NUMBER` | Number for "Order on WhatsApp", with country code, digits only (e.g. `919876543210`). |
-| `NEXT_PUBLIC_UPI_ID` | Your UPI ID. Drives the QR code and pay link on the order confirmation page for prepaid orders. |
+Other scripts: `npm run seed:images` regenerates the placeholder product art in `public/products`.
 
-`NEXT_PUBLIC_*` values are inlined at build time and visible to everyone. Everything else stays on the server.
+## Environment variables
+
+| Variable | Where | Purpose |
+| --- | --- | --- |
+| `ADMIN_PASSCODE` | server | Passcode for `/admin`. Required in production. |
+| `NEXT_PUBLIC_WHATSAPP_NUMBER` | public | WhatsApp number with country code, digits only (`919876543210`). |
+| `NEXT_PUBLIC_UPI_ID` | public | Your UPI ID. Drives the QR code and pay link for prepaid orders. |
+| `NEXT_PUBLIC_SITE_URL` | public | Site origin for SEO tags and the sitemap. Optional on Vercel/Netlify. |
+| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | server | Order alerts. Without them alerts are printed to the server console. |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | server | Durable storage. Set both to switch from the in-browser demo mode to Supabase. |
+| `SCRAPINGBEE_API_KEY` | server | Meesho importer provider (first choice). |
+| `APIFY_API_TOKEN`, `APIFY_ACTOR_ID` | server | Meesho importer provider (second choice). Needs an actor that accepts `startUrls`. |
+
+`NEXT_PUBLIC_*` values are inlined at build time and visible to everyone. Everything else stays on the server. **Never** put the Supabase service key in a `NEXT_PUBLIC_` variable.
 
 ## Admin
 
-Open `/admin` and enter `ADMIN_PASSCODE`. The passcode is checked by `POST /api/admin/auth`, which sets a signed, HTTP-only, `SameSite=Strict` cookie valid for 7 days. The passcode is never sent to the browser.
+Open `/admin` and enter `ADMIN_PASSCODE`. The passcode is checked by `POST /api/admin/auth`, which sets a signed, HTTP-only, `SameSite=Strict` cookie valid for 7 days. If `ADMIN_PASSCODE` is unset, development uses `marwar123` (with a console warning) and production refuses to log in.
 
-If `ADMIN_PASSCODE` is unset, development mode uses `marwar123` (with a console warning). Production refuses to log in.
+| Page | What it does |
+| --- | --- |
+| `/admin` | Profit cards and the order tracker (status, copy address, open Meesho link). |
+| `/admin/products` | Product table, quick margin/price edit, stock toggle, duplicate, delete, add/edit modal. |
+| `/admin/import` | Meesho importer and review queue. |
+| `/admin/settings` | Default markup (flat ₹ or %), COD on/off, free-delivery threshold and delivery fee. |
+
+## Connect Supabase (checklist)
+
+Without Supabase the app runs in demo mode: products come from `src/lib/db/seed.ts`, admin edits are saved only in your browser, and orders and settings sit in server memory. Customers never see your edits. Supabase fixes all of that.
+
+1. Create a Supabase project.
+2. Open the SQL editor and run `supabase/schema.sql`. It creates `products`, `orders`, `order_items` and `store_settings`, turns on row-level security with no public policies, and adds a `public_products` view. If you ran an earlier version of the file, run the "upgrading" block at the bottom as well.
+3. In Project Settings → API, copy the project URL and the `service_role` key.
+4. Set `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` in `.env.local` and in your host's environment settings (Vercel/Netlify). Redeploy.
+5. Sign in to `/admin`. The yellow "Supabase isn't connected" banner disappears. Open **Products** and click **Load sample products** (only shown while the table is empty), or import your own.
+6. Place a test order and check that it shows up in **Orders** and in Telegram.
+
+What changes once connected: the storefront reads products and settings from Supabase (cached up to 60 seconds), orders are priced and stored in the database, the admin talks to authenticated API routes instead of `localStorage`, and order IDs become `MK-1001`, `MK-1002`, and so on.
+
+The service-role key bypasses row-level security, so it is used only in server code (`src/lib/server/store/supabase.ts`, a small PostgREST client with no SDK). Browsers read nothing from Supabase directly.
+
+## Meesho importer
+
+Open `/admin/import`. Nothing goes live until you publish it from the review queue.
+
+**Mode A: paste URLs.** One Meesho product link per line, up to 10. The server (`POST /api/admin/import-meesho`) only accepts `meesho.com` links and picks a provider:
+
+1. `SCRAPINGBEE_API_KEY` set: ScrapingBee renders the page and the importer reads it.
+2. Else `APIFY_API_TOKEN` and `APIFY_ACTOR_ID` set: runs that Apify actor with `startUrls`.
+3. Else a plain server-side fetch. Meesho often blocks these, so expect failures until you add a key.
+
+From each page it extracts title, supplier price, images, category, rating, sizes and colors, and parses the newline-separated description ("Material: Cotton" lines become specifications, short lines become highlights).
+
+**Mode B: upload JSON or CSV.** Drag a file from a scraper or browser extension onto the drop area. Recognised columns (case and punctuation are ignored): `title`/`name`, `price`, `images` (separated by `|`), `sizes`, `colors`, `category`, `description`, `rating`, `url`, `id`. You see a preview table before anything is queued.
+
+**Pricing.** Each item gets your default markup from Settings (flat ₹ or %), rounded up to a price ending in 9 when that is within ₹5. The strikethrough MRP is 25-35% above the selling price (a stable value per product) and ends in 9. You can edit cost, margin and price per row.
+
+**Review queue.** Edit the title, category, price or margin, remove watermarked images, then **Publish to Store** or **Publish All**. The queue is kept in your browser, so a refresh doesn't lose it.
+
+**Duplicates.** Products are matched by Meesho product id, then by source URL. Re-importing an existing product updates its price, stock and rating and never creates a second copy. The queue marks these rows "Already in your catalogue".
+
+Scraping Meesho may conflict with its terms of use, and page layouts change without notice. Treat the URL importer as best effort and check the queue before publishing. Only import products you are allowed to resell.
 
 ## Telegram alerts
 
@@ -39,23 +91,12 @@ If `ADMIN_PASSCODE` is unset, development mode uses `marwar123` (with a console 
 
 Each order sends the customer details, items, and a private block with the Meesho URL, cost and profit. A failed Telegram call never blocks the customer's order; it is logged on the server.
 
-## How data works today (read this)
+## How private data stays private
 
-The app runs with no database. This has limits you should know about:
-
-- **Catalogue**: served from seed data in `src/lib/db/seed.ts` (server-only). The storefront never receives `sourceUrl`, `meeshoCost`, margins or profit: pages read through `getPublicProducts()`, which maps every product with `toPublicProduct()`.
-- **Admin product edits** are saved in the admin browser's `localStorage`. They do **not** change what customers see, and they are not used when pricing orders. Orders are always priced on the server from the seed catalogue.
-- **Orders** are priced on the server, sent to Telegram, and buffered in server memory (last 500). The admin dashboard pulls them into its own `localStorage` when you open or refresh it, and keeps the order status you set there. Server memory is lost on restart and is per-instance on serverless hosts, so treat **Telegram as the durable record** until you add a database.
-- **Cart** and the last order (for the confirmation page) live in the customer's `localStorage`.
-
-In short: the app is fully usable for taking orders today, but to manage products and order history durably from `/admin`, connect Supabase.
-
-## Connect Supabase later
-
-1. Create a Supabase project and run `supabase/schema.sql` in the SQL editor. It creates `products`, `orders`, `order_items`, locks them with RLS (no public policies), and adds a `public_products` view exposing only customer-safe columns.
-2. Add `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` to your server environment. Never use `NEXT_PUBLIC_` for the service key.
-3. Implement the interfaces in `src/lib/db/types.ts` (`ProductRepository`, `OrderRepository`) against Supabase and return them from a new factory next to `createLocalAdminRepositories` in `src/lib/db/local-admin-repository.ts`. The admin UI only depends on those interfaces.
-4. Replace the seed reads in `src/lib/db/public-catalog.ts` (read `public_products`) and `src/lib/server/order-service.ts` (read `products`, write `orders`/`order_items`). Because the admin would then call authenticated API routes instead of `localStorage`, add the routes under `src/app/api/admin/` and check `isAdminAuthenticated()` in each.
+- `AdminProduct` (supplier URL, cost, margin, profit) and `PublicProduct` are separate types in `src/types/index.ts`.
+- Storefront pages read only through `src/lib/db/public-catalog.ts`, which maps every product with `toPublicProduct()` (explicit field picks, no spreading).
+- Orders are priced on the server from product IDs. The browser never sends a price, and shipping rules and the COD setting are enforced server-side.
+- Files that hold supplier data import `server-only`, so importing them from a client component fails the build.
 
 ## Deploying
 
@@ -64,13 +105,14 @@ Works on Vercel and Netlify with the default Next.js build. Set the environment 
 ## Project layout
 
 ```
-src/app/(store)/        storefront pages (home, products, product detail, checkout, order-success)
-src/app/admin/          admin dashboard
-src/app/api/            orders, admin auth, admin data
-src/components/         store/ and admin/ UI
+src/app/(store)/        storefront: home, products, category/[slug], product detail, wishlist, checkout, policies, contact
+src/app/admin/          admin pages (orders, products, import, settings)
+src/app/api/            orders, admin auth, products, orders, settings, import-meesho
+src/components/         store/ and admin/ UI, toasts
 src/lib/pricing.ts      margin calculator
-src/lib/db/             repository interfaces, localStorage repos, seed data, mappers
-src/lib/server/         server-only: auth, Telegram, order service, rate limiting
-src/types/index.ts      AdminProduct vs PublicProduct, orders, cart
-supabase/schema.sql     database schema for later
+src/lib/import/         Meesho URL, page and file parsers, staging and duplicate logic (pure, no I/O)
+src/lib/db/             repository interfaces, localStorage and API-backed repositories, seed data
+src/lib/server/         server-only: auth, Telegram, order service, store backends (memory, Supabase), scraper providers
+src/types/index.ts      AdminProduct vs PublicProduct, orders, cart, staged imports
+supabase/schema.sql     database schema
 ```
